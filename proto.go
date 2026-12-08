@@ -458,10 +458,12 @@ func freeUDPRange(width int) (int, int) {
 	return 0, 0
 }
 
-func askUDPPort(st *State, def int) int {
+func askUDPPort(st *State, def int, skip ...string) int {
+	keep := ""
+	if len(skip) > 0 { keep = skip[0] }
 	for {
 		p := askInt("Hysteria2 监听端口（UDP）", def, 1, 65535)
-		if st.Hy2 != nil && p == st.Hy2.Port || st.Hy2SR != nil && p == st.Hy2SR.Port {
+		if keep != "hy2" && st.Hy2 != nil && p == st.Hy2.Port || keep != "hy2sr" && st.Hy2SR != nil && p == st.Hy2SR.Port {
 			warn("UDP %d 已分配给另一条 Hysteria2 入站", p)
 			continue
 		}
@@ -539,7 +541,7 @@ func installHy2(st *State) {
 	}
 	hr()
 	info("安装 Hysteria2：gecko 混淆 + 端口跳跃，参数每台机器随机")
-	port := askUDPPort(st, randUDPPort())
+	port := askUDPPort(st, randUDPPort(), "hy2")
 	pub := askPubPort(st, port)
 	h := newHy2(port, pub)
 	setHy2Range(h, st.PortMode)
@@ -566,7 +568,7 @@ func installHy2SR(st *State) {
 	hr()
 	info("安装 Shadowrocket 专用 Hysteria2：Salamander 混淆，固定 UDP 端口，不启用端口跳跃")
 	def := randUDPPort()
-	port := askUDPPort(st, def)
+	port := askUDPPort(st, def, "hy2sr")
 	addrs, _ := net.InterfaceAddrs()
 	st.PortMode = selectPortMode(st, addrs)
 	pub := askPubPort(st, port)
