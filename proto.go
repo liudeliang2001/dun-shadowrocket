@@ -461,6 +461,10 @@ func freeUDPRange(width int) (int, int) {
 func askUDPPort(st *State, def int) int {
 	for {
 		p := askInt("Hysteria2 监听端口（UDP）", def, 1, 65535)
+		if st.Hy2 != nil && p == st.Hy2.Port || st.Hy2SR != nil && p == st.Hy2SR.Port {
+			warn("UDP %d 已分配给另一条 Hysteria2 入站", p)
+			continue
+		}
 		if o := udpOwner(p); o != "" && o != "ours" {
 			warn("UDP %d 被 %s 占用，换一个", p, o)
 			continue
@@ -552,6 +556,45 @@ func installHy2(st *State) {
 		ok("端口跳跃：UDP %d-%d 都转到 %d", h.HopStart, h.HopEnd, port)
 	}
 	info("甲骨文、谷歌云、AWS 这类机器，云后台的安全组要放行 UDP")
+}
+
+func installHy2SR(st *State) {
+	if st.Hy2SR != nil {
+		warn("Salamander Hysteria2 已经安装")
+		return
+	}
+	hr()
+	info("安装 Shadowrocket 专用 Hysteria2：Salamander 混淆，固定 UDP 端口，不启用端口跳跃")
+	def := randUDPPort()
+	port := askUDPPort(st, def)
+	addrs, _ := net.InterfaceAddrs()
+	st.PortMode = selectPortMode(st, addrs)
+	pub := askPubPort(st, port)
+	subPort := askPort(st, "Shadowrocket HTTPS 订阅端口（TCP）", randPort(st, port), "hy2sr")
+	subPub := subPort
+	if st.PortMode == portMapped {
+		subPub = askInt("  服务商分配的外网 TCP 订阅端口", subPort, 1, 65535)
+	}
+	tlsHostEnsure(st)
+	ensureToken(st)
+	st.Hy2SR = &Hy2SR{Port: port, PubPort: pub, Password: randLabel(32), Obfs: randLabel(32), SubPort: subPort, SubPubPort: subPub}
+	fwOpenProto(fmt.Sprint(port), "udp")
+	fwOpenProto(fmt.Sprint(subPort), "tcp")
+	applyAll(st)
+	ok("Salamander Hysteria2 已安装，固定 UDP %d；订阅地址：%s", pub, subSRBase(st))
+	info("云厂商安全组还需放行 UDP %d 和 TCP %d", pub, subPub)
+}
+
+func removeHy2SR(st *State) {
+	if st.Hy2SR == nil {
+		warn("Salamander Hysteria2 没装")
+		return
+	}
+	st.Hy2SR = nil
+	applyAll(st)
+	tlsHostRelease(st)
+	zoneRelease(st)
+	ok("Salamander Hysteria2 已卸载")
 }
 
 func r2(a, b int) int { return a + mrand.IntN(b-a+1) }
