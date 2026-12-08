@@ -179,7 +179,9 @@ dun route rm 2
 
 ## Hysteria2
 
-菜单第 5 项单独装，不在「三个一起装」里。走 UDP，丢包多、晚高峰拥堵的线路上明显比 TCP 协议快，适合线路不好的机器。
+菜单第 5 项单独装，不在「三个一起装」里。
+
+Shadowrocket 用户可另外安装菜单第 22 项「Shadowrocket 专用 Hysteria2（Salamander）」：它会新增一条独立 Salamander 入站，使用固定 UDP 端口，不启用端口跳跃；原 Gecko 入站及其端口跳跃保持不变。安装后会单独输出 `/shadowrocket` HTTPS 订阅地址，订阅只包含 Salamander 节点。两条入站共用节点域名和 TLS 证书，但认证密码、混淆密码、UDP 端口彼此独立。走 UDP，丢包多、晚高峰拥堵的线路上明显比 TCP 协议快，适合线路不好的机器。
 
 默认就是最抗封锁的配置：gecko 混淆、端口跳跃，参数每台机器随机，不用自己选。端口跳跃要用 iptables 转发，机器上没有会自动装；容器不让加转发规则的，就走单端口。客户端要求 mihomo 1.19.34、sing-box 1.14 以上，老版本不认 gecko。云厂商的安全组记得放行 UDP。
 
