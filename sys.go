@@ -329,6 +329,9 @@ func (s *State) usedPorts(skip string) map[int]string {
 			m[s.WS.Port] = "ws"
 		}
 	}
+	if s.Hy2SR != nil && skip != "hy2sr" {
+		m[s.Hy2SR.SubPort] = "hy2-salamander-sub"
+	}
 	if s.TestPort > 0 {
 		m[s.TestPort] = "test"
 	}
@@ -360,6 +363,8 @@ func curPorts(st *State, key string) (int, int) {
 		return st.WS.Port, st.WS.PubPort
 	case key == "hy2" && st.Hy2 != nil:
 		return st.Hy2.Port, st.Hy2.PubPort
+	case key == "hy2sr" && st.Hy2SR != nil:
+		return st.Hy2SR.SubPort, st.Hy2SR.SubPubPort
 	}
 	return 0, 0
 }
@@ -397,7 +402,7 @@ func hasLocalIP(ip string, addrs []net.Addr) bool {
 }
 
 func (st *State) hasMappedPorts() bool {
-	for _, key := range []string{"reality", "anytls", "ws", "hy2"} {
+	for _, key := range []string{"reality", "anytls", "ws", "hy2", "hy2sr"} {
 		port, pub := curPorts(st, key)
 		if pub > 0 && pub != port {
 			return true
