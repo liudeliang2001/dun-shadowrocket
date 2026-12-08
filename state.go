@@ -81,6 +81,15 @@ type Hy2 struct {
 	HopSec   int    `json:"hop_sec"`
 }
 
+type Hy2SR struct {
+	Port       int    `json:"port"` // UDP，固定端口，不跳跃
+	PubPort    int    `json:"pub_port"`
+	Password   string `json:"password"`
+	Obfs       string `json:"obfs"`
+	SubPort    int    `json:"sub_port"` // 独立 HTTPS 订阅监听端口
+	SubPubPort int    `json:"sub_pub_port"`
+}
+
 type WS struct {
 	Host     string      `json:"host"`
 	RecordID string      `json:"record_id"`
@@ -142,6 +151,7 @@ type State struct {
 	AnyTLS    *AnyTLS     `json:"anytls,omitempty"`
 	WS        *WS         `json:"ws,omitempty"`
 	Hy2       *Hy2        `json:"hy2,omitempty"`
+	Hy2SR     *Hy2SR      `json:"hy2_sr,omitempty"`
 	Disguise  Disguise    `json:"disguise"`
 	Token     string      `json:"token,omitempty"`
 	CFIP      CFIPOpt     `json:"cfip"`
@@ -170,11 +180,11 @@ func (s *State) save() {
 }
 
 func (s *State) installed() bool {
-	return s.Reality != nil || s.AnyTLS != nil || s.WS != nil || s.Hy2 != nil
+	return s.Reality != nil || s.AnyTLS != nil || s.WS != nil || s.Hy2 != nil || s.Hy2SR != nil
 }
 
 // 节点域名和证书被谁用着
-func (s *State) needTLS() bool { return s.Reality != nil || s.AnyTLS != nil || s.Hy2 != nil }
+func (s *State) needTLS() bool { return s.Reality != nil || s.AnyTLS != nil || s.Hy2 != nil || s.Hy2SR != nil }
 
 func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
