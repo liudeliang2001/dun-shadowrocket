@@ -510,6 +510,33 @@ func subClash(st *State) string {
 	return b.String()
 }
 
+func linkHy2SR(st *State, name string) string {
+	h := st.Hy2SR
+	v := url.Values{}
+	v.Set("sni", st.TLS.Host)
+	v.Set("obfs", "salamander")
+	v.Set("obfs-password", h.Obfs)
+	return fmt.Sprintf("hysteria2://%s@%s/?%s#%s", h.Password, hostPort(st.TLS.Host, h.PubPort), v.Encode(), frag(name))
+}
+
+func subShadowrocket(st *State) string {
+	if st.Hy2SR == nil {
+		return ""
+	}
+	return linkHy2SR(st, nodeName()+"-Hy2-Salamander")
+}
+
+func subSRBase(st *State) string {
+	if st.Hy2SR == nil || st.TLS == nil || st.Token == "" {
+		return ""
+	}
+	h := st.TLS.Host
+	if st.Hy2SR.SubPubPort != 443 {
+		h += ":" + strconv.Itoa(st.Hy2SR.SubPubPort)
+	}
+	return "https://" + h + "/" + st.Token + "/shadowrocket"
+}
+
 func subBase(st *State) string {
 	if st.Token == "" {
 		return ""
