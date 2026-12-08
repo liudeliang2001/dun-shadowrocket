@@ -187,6 +187,26 @@ func serve() {
 	if st.Hy2 != nil {
 		hopApply(st) // 重启机器后 nat 表是空的，这里补上
 	}
+	if st.Hy2SR != nil && st.TLS != nil {
+		srv := &http.Server{
+			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				stNow := loadState()
+				if stNow.Hy2SR == nil || stNow.Token == "" || r.URL.Path != "/"+stNow.Token+"/shadowrocket" {
+					http.NotFound(w, r)
+					return
+				}
+				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Profile-Update-Interval", "6")
+				io.WriteString(w, subShadowrocket(stNow))
+			}),
+			TLSConfig: &tls.Config{GetCertificate: (&certHolder{}).get, MinVersion: tls.VersionTLS12, NextProtos: []string{"h2", "http/1.1"}},
+			ReadHeaderTimeout: 15 * time.Second, ErrorLog: quietLog,
+		}
+		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", st.Hy2SR.SubPort))
+		if err != nil { log.Fatalf("Shadowrocket 订阅端口监听失败: %v", err) }
+		go func() { errs <- srv.ServeTLS(ln, "", "") }()
+	}
 	if st.WS != nil {
 		srv := &http.Server{Handler: siteHandler(st, true), ReadHeaderTimeout: 15 * time.Second, ErrorLog: quietLog}
 		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", st.WS.Port))
@@ -203,7 +223,7 @@ func serve() {
 		go logTrimLoop()
 	}
 	log.Printf("dun %s 已启动", version)
-	if st.Reality == nil && st.WS == nil {
+	if st.Reality == nil && st.WS == nil && st.Hy2SR == nil {
 		select {}
 	}
 	log.Fatal(<-errs)
