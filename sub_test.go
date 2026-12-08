@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"encoding/base64"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -88,5 +90,50 @@ func TestBuildLogin(t *testing.T) {
 	}
 	if string(buildLogin(7).html) != string(buildLogin(7).html) {
 		t.Fatal("同一个种子结果不稳定")
+	}
+}
+
+
+func TestLinkHy2KeepsGeckoPortHopping(t *testing.T) {
+	st := &State{
+		TLS: &TLSHost{Host: "node.example.com"},
+		Hy2: &Hy2{Port: 23456, PubPort: 23456, Password: "auth-secret", Obfs: "gecko-secret", HopStart: 30000, HopEnd: 35000},
+	}
+	u, err := url.Parse(linkHy2(st, "gecko"))
+	if err != nil { t.Fatal(err) }
+	q := u.Query()
+	if q.Get("obfs") != "gecko" || q.Get("obfs-password") != "gecko-secret" || q.Get("mport") != "30000-35000" {
+		t.Fatalf("Gecko link parameters changed: %v", q)
+	}
+}
+
+func TestLinkHy2SRUsesSalamanderWithoutPortHopping(t *testing.T) {
+	st := &State{
+		TLS: &TLSHost{Host: "node.example.com"},
+		Hy2SR: &Hy2SR{Port: 23457, PubPort: 23457, Password: "sr-auth", Obfs: "sr-obfs"},
+	}
+	u, err := url.Parse(linkHy2SR(st, "shadowrocket"))
+	if err != nil { t.Fatal(err) }
+	q := u.Query()
+	if q.Get("obfs") != "salamander" || q.Get("obfs-password") != "sr-obfs" || q.Has("mport") {
+		t.Fatalf("unexpected Salamander link parameters: %v", q)
+	}
+	if u.User.Username() != "sr-auth" { t.Fatalf("unexpected auth: %s", u.User.Username()) }
+}
+
+func TestShadowrocketSubscriptionContainsOnlySalamanderNode(t *testing.T) {
+	st := &State{
+		TLS: &TLSHost{Host: "node.example.com"},
+		Hy2: &Hy2{Port: 23456, PubPort: 23456, Password: "gecko-auth", Obfs: "gecko-obfs", HopStart: 30000, HopEnd: 35000},
+		Hy2SR: &Hy2SR{Port: 23457, PubPort: 23457, Password: "sr-auth", Obfs: "sr-obfs"},
+	}
+	raw, err := base64.StdEncoding.DecodeString(subShadowrocket(st))
+	if err != nil { t.Fatal(err) }
+	s := string(raw)
+	if !strings.Contains(s, "obfs=salamander") || !strings.Contains(s, "sr-auth") {
+		t.Fatalf("subscription missing Salamander node: %s", s)
+	}
+	if strings.Contains(s, "gecko") || strings.Contains(s, "gecko-auth") {
+		t.Fatalf("Shadowrocket subscription contains Gecko node: %s", s)
 	}
 }
