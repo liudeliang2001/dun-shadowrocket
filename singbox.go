@@ -137,6 +137,15 @@ func sbConfig(st *State) (map[string]any, int) {
 			"min_packet_size": h.MinPkt, "max_packet_size": h.MaxPkt}
 		inb = append(inb, in)
 	}
+	if h := st.Hy2SR; h != nil {
+		inb = append(inb, map[string]any{
+			"type": "hysteria2", "tag": "hy2-salamander", "listen": listenAll(), "listen_port": h.Port,
+			"users": []any{map[string]any{"name": user, "password": h.Password}},
+			"obfs": map[string]any{"type": "salamander", "password": h.Obfs},
+			"tls": map[string]any{"enabled": true, "server_name": st.TLS.Host, "alpn": []string{"h3"},
+				"certificate_path": certFile, "key_path": keyFile},
+		})
+	}
 	if w := st.WS; w != nil {
 		inb = append(inb, map[string]any{
 			"type": "vless", "tag": "ws", "listen": "127.0.0.1", "listen_port": w.Inner,
@@ -265,6 +274,9 @@ func applyAll(st *State) {
 		}
 		if st.Hy2 != nil && udpOwner(st.Hy2.Port) != "ours" {
 			bad = st.Hy2.Port
+		}
+		if st.Hy2SR != nil && udpOwner(st.Hy2SR.Port) != "ours" {
+			bad = st.Hy2SR.Port
 		}
 		if bad == 0 {
 			ok("服务已运行")
