@@ -547,12 +547,12 @@ func statusLine(st *State) {
 			h += fmt.Sprintf("（跳跃 %d-%d）", st.Hy2.HopStart, st.Hy2.HopEnd)
 		}
 	}
-	fmt.Printf("  Hysteria2 Gecko: %s\\n", p(st.Hy2 != nil, h))
+	fmt.Printf("  Hysteria2 Gecko: %s\n", p(st.Hy2 != nil, h))
 	sr := ""
 	if st.Hy2SR != nil {
 		sr = fmt.Sprintf("UDP %d（固定端口） / 订阅 TCP %d", st.Hy2SR.Port, st.Hy2SR.SubPort)
 	}
-	fmt.Printf("  Hysteria2 Salamander: %s\\n", p(st.Hy2SR != nil, sr))
+	fmt.Printf("  Hysteria2 Salamander: %s\n", p(st.Hy2SR != nil, sr))
 	if st.TLS != nil {
 		fmt.Printf("  节点域名: %s\n", st.TLS.Host)
 	}
