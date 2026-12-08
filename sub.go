@@ -523,7 +523,7 @@ func subShadowrocket(st *State) string {
 	if st.Hy2SR == nil {
 		return ""
 	}
-	return linkHy2SR(st, nodeName()+"-Hy2-Salamander")
+	return base64.StdEncoding.EncodeToString([]byte(linkHy2SR(st, nodeName()+"-Hy2-Salamander")))
 }
 
 func subSRBase(st *State) string {
