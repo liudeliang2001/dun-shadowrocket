@@ -364,7 +364,7 @@ func curPorts(st *State, key string) (int, int) {
 	case key == "hy2" && st.Hy2 != nil:
 		return st.Hy2.Port, st.Hy2.PubPort
 	case key == "hy2sr" && st.Hy2SR != nil:
-		return st.Hy2SR.SubPort, st.Hy2SR.SubPubPort
+		return st.Hy2SR.Port, st.Hy2SR.PubPort
 	}
 	return 0, 0
 }
