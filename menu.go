@@ -13,7 +13,7 @@ import (
 )
 
 func protoLabel(k string) string {
-	return map[string]string{"reality": "Reality 偷自己", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2"}[k]
+	return map[string]string{"reality": "Reality 偷自己", "anytls": "AnyTLS", "ws": "CF WS", "hy2": "Hysteria2", "hy2sr": "Hysteria2（Salamander / Shadowrocket）"}[k]
 }
 
 func pickProto(st *State) string {
@@ -29,6 +29,9 @@ func pickProto(st *State) string {
 	}
 	if st.Hy2 != nil {
 		ks = append(ks, "hy2")
+	}
+	if st.Hy2SR != nil {
+		ks = append(ks, "hy2sr")
 	}
 	if len(ks) == 0 {
 		warn("还没装任何协议")
@@ -76,6 +79,12 @@ func showLinks(st *State) {
 		b.WriteString("【CF WS】走 Cloudflare，IP 被墙也能用\n" + l + "\n")
 		b.WriteString(fmt.Sprintf("订阅里另外带了 %d 个优选地址的 CF WS 节点\n\n", len(cfAddrs(st))))
 		qrs = append(qrs, l)
+	}
+	if st.Hy2SR != nil {
+		l := linkHy2SR(st, base+"-Hy2-Salamander")
+		b.WriteString("【Hysteria2 Salamander】Shadowrocket 专用，固定 UDP 端口\n" + l + "\n")
+		b.WriteString("【Shadowrocket 专用订阅】\n" + subSRBase(st) + "\n\n")
+		qrs = append(qrs, l, subSRBase(st))
 	}
 	if st.Hy2 != nil {
 		l := linkHy2(st, base+"-Hy2")
@@ -127,7 +136,7 @@ func changePort(st *State) {
 	oldPort, oldPub := curPorts(st, k)
 	oldSub := subBase(st)
 	var port int
-	if k == "hy2" {
+	if k == "hy2" || k == "hy2sr" {
 		port = askUDPPort(st, oldPort)
 	} else {
 		port = askPort(st, protoLabel(k)+" 新端口", oldPort, k)
@@ -140,6 +149,12 @@ func changePort(st *State) {
 	}
 	pub = askPubPort(st, pub)
 	switch k {
+	case "hy2sr":
+		st.Hy2SR.Port, st.Hy2SR.PubPort = port, pub
+		fwOpenProto(fmt.Sprint(port), "udp")
+		applyAll(st)
+		ok("Salamander UDP 端口已改为 %d；订阅地址不变", pub)
+		return
 	case "hy2":
 		st.Hy2.Port, st.Hy2.PubPort = port, pub
 		fwOpenProto(fmt.Sprint(port), "udp")
@@ -205,6 +220,8 @@ func resetSecret(st *State) {
 		fresh := newHy2(st.Hy2.Port, st.Hy2.PubPort)
 		fresh.HopStart, fresh.HopEnd = st.Hy2.HopStart, st.Hy2.HopEnd
 		st.Hy2 = fresh
+	case "hy2sr":
+		st.Hy2SR.Password, st.Hy2SR.Obfs = randLabel(32), randLabel(32)
 	}
 	applyAll(st)
 	ok("%s 的凭据已重置，旧链接作废", protoLabel(k))
@@ -218,7 +235,7 @@ func removeOne(st *State) {
 	}
 	oldSub := subBase(st)
 	map[string]func(*State){"reality": removeReality, "anytls": removeAnyTLS, "ws": removeWS,
-		"hy2": removeHy2}[k](st)
+		"hy2": removeHy2, "hy2sr": removeHy2SR}[k](st)
 	subMoved(st, oldSub)
 }
 
@@ -521,6 +538,9 @@ func statusLine(st *State) {
 	}
 	fmt.Printf("  Reality 偷自己: %s   AnyTLS: %s   CF WS: %s\n", p(st.Reality != nil, r), p(st.AnyTLS != nil, a), p(st.WS != nil, w))
 	h := ""
+	if st.Hy2SR != nil {
+		h = fmt.Sprintf("Salamander UDP %d（固定端口）", st.Hy2SR.Port)
+	}
 	if st.Hy2 != nil {
 		h = fmt.Sprintf("UDP %d", st.Hy2.Port)
 		if st.Hy2.HopStart > 0 {
@@ -531,7 +551,7 @@ func statusLine(st *State) {
 	if st.TLS != nil {
 		fmt.Printf("  节点域名: %s\n", st.TLS.Host)
 	}
-	if st.Reality != nil || st.WS != nil {
+	if st.Reality != nil || st.WS != nil || st.Hy2SR != nil {
 		d := "伪装登录页"
 		if st.Disguise.Mode == "proxy" {
 			d = "反代 " + st.Disguise.URL
@@ -565,6 +585,7 @@ func menu(st *State) {
   3. 安装 CF WS（套 Cloudflare）
   4. 三个一起装
   5. 安装 Hysteria2（UDP，线路差的机器用）
+ 22. 安装 Shadowrocket 专用 Hysteria2（Salamander）
 ────────────────────────────────────────────
   6. 查看订阅和节点链接
   7. 查看 mihomo / Clash 配置
@@ -637,6 +658,9 @@ func menu(st *State) {
 		case "21":
 			routeMenu(st)
 			continue
+		case "22":
+			installHy2SR(st)
+			showLinks(st)
 		case "0", "q":
 			return
 		default:
