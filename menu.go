@@ -137,7 +137,7 @@ func changePort(st *State) {
 	oldSub := subBase(st)
 	var port int
 	if k == "hy2" || k == "hy2sr" {
-		port = askUDPPort(st, oldPort)
+		port = askUDPPort(st, oldPort, k)
 	} else {
 		port = askPort(st, protoLabel(k)+" 新端口", oldPort, k)
 	}
