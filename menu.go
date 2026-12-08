@@ -541,16 +541,18 @@ func statusLine(st *State) {
 	}
 	fmt.Printf("  Reality 偷自己: %s   AnyTLS: %s   CF WS: %s\n", p(st.Reality != nil, r), p(st.AnyTLS != nil, a), p(st.WS != nil, w))
 	h := ""
-	if st.Hy2SR != nil {
-		h = fmt.Sprintf("Salamander UDP %d（固定端口）", st.Hy2SR.Port)
-	}
 	if st.Hy2 != nil {
 		h = fmt.Sprintf("UDP %d", st.Hy2.Port)
 		if st.Hy2.HopStart > 0 {
 			h += fmt.Sprintf("（跳跃 %d-%d）", st.Hy2.HopStart, st.Hy2.HopEnd)
 		}
 	}
-	fmt.Printf("  Hysteria2: %s\n", p(st.Hy2 != nil, h))
+	fmt.Printf("  Hysteria2 Gecko: %s\\n", p(st.Hy2 != nil, h))
+	sr := ""
+	if st.Hy2SR != nil {
+		sr = fmt.Sprintf("UDP %d（固定端口） / 订阅 TCP %d", st.Hy2SR.Port, st.Hy2SR.SubPort)
+	}
+	fmt.Printf("  Hysteria2 Salamander: %s\\n", p(st.Hy2SR != nil, sr))
 	if st.TLS != nil {
 		fmt.Printf("  节点域名: %s\n", st.TLS.Host)
 	}
