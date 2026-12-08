@@ -481,6 +481,9 @@ func uninstallAll(st *State) {
 	if (st.TLS != nil || st.WS != nil) && cfLoad() == nil {
 		warn("没有 CF 凭据，CF 上的解析和规则要自己删")
 	}
+	if st.Hy2SR != nil {
+		removeHy2SR(st)
+	}
 	if st.Hy2 != nil {
 		removeHy2(st)
 	}
