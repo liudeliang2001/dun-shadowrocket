@@ -265,6 +265,9 @@ func applyAll(st *State) {
 	if st.WS != nil {
 		want = append(want, st.WS.Port, st.WS.Inner)
 	}
+	if st.Hy2SR != nil {
+		want = append(want, st.Hy2SR.SubPort)
+	}
 	for i := 0; i < 20; i++ {
 		bad := 0
 		for _, p := range want {
