@@ -460,10 +460,12 @@ func freeUDPRange(width int) (int, int) {
 
 func askUDPPort(st *State, def int, skip ...string) int {
 	keep := ""
-	if len(skip) > 0 { keep = skip[0] }
+	if len(skip) > 0 {
+		keep = skip[0]
+	}
 	for {
 		p := askInt("Hysteria2 监听端口（UDP）", def, 1, 65535)
-		if keep != "hy2" && st.Hy2 != nil && p == st.Hy2.Port || keep != "hy2sr" && st.Hy2SR != nil && p == st.Hy2SR.Port {
+		if (keep != "hy2" && st.Hy2 != nil && p == st.Hy2.Port) || (keep != "hy2sr" && st.Hy2SR != nil && p == st.Hy2SR.Port) {
 			warn("UDP %d 已分配给另一条 Hysteria2 入站", p)
 			continue
 		}
