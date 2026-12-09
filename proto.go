@@ -572,8 +572,11 @@ func installHy2SR(st *State) {
 	info("安装 Shadowrocket 专用 Hysteria2：Salamander 混淆，固定 UDP 端口，不启用端口跳跃")
 	def := randUDPPort()
 	port := askUDPPort(st, def, "hy2sr")
-	addrs, _ := net.InterfaceAddrs()
-	st.PortMode = selectPortMode(st, addrs)
+	// Keep the existing server-wide port mode; only detect it for legacy states.
+	if st.PortMode != portDirect && st.PortMode != portMapped {
+		addrs, _ := net.InterfaceAddrs()
+		st.PortMode = selectPortMode(st, addrs)
+	}
 	pub := askPubPort(st, port)
 	subPort := askPort(st, "Shadowrocket HTTPS 订阅端口（TCP）", randPort(st, port), "hy2sr")
 	subPub := subPort
