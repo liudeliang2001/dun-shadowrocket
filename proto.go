@@ -459,6 +459,11 @@ func freeUDPRange(width int) (int, int) {
 	return 0, 0
 }
 
+func inHy2HopRange(st *State, p int) bool {
+	return st.Hy2 != nil && st.Hy2.HopStart > 0 && st.Hy2.HopEnd >= st.Hy2.HopStart &&
+		p >= st.Hy2.HopStart && p <= st.Hy2.HopEnd
+}
+
 func askUDPPort(st *State, def int, skip ...string) int {
 	keep := ""
 	if len(skip) > 0 {
@@ -470,17 +475,30 @@ func askUDPPort(st *State, def int, skip ...string) int {
 			warn("UDP %d 已分配给另一条 Hysteria2 入站", p)
 			continue
 		}
-		if o := udpOwner(p); o != "" && o != "ours" {
-			warn("UDP %d 被 %s 占用，换一个", p, o)
+		if inHy2HopRange(st, p) {
+			warn("UDP %d 位于现有 Gecko 端口跳跃范围 %d-%d 内，不能分配", p, st.Hy2.HopStart, st.Hy2.HopEnd)
+			continue
+		}
+		allowedCurrent := (keep == "hy2" && st.Hy2 != nil && p == st.Hy2.Port) ||
+			(keep == "hy2sr" && st.Hy2SR != nil && p == st.Hy2SR.Port)
+		if o := udpOwner(p); o != "" && !allowedCurrent {
+			warn("UDP %d 已被 %s 占用，换一个", p, o)
 			continue
 		}
 		return p
 	}
 }
 
-func randUDPPort() int {
+func randUDPPort(states ...*State) int {
+	var st *State
+	if len(states) > 0 {
+		st = states[0]
+	}
 	for i := 0; i < 100; i++ {
 		p := 20000 + mrand.IntN(40000)
+		if st != nil && inHy2HopRange(st, p) {
+			continue
+		}
 		if udpOwner(p) == "" {
 			return p
 		}
@@ -544,7 +562,7 @@ func installHy2(st *State) {
 	}
 	hr()
 	info("安装 Hysteria2：gecko 混淆 + 端口跳跃，参数每台机器随机")
-	port := askUDPPort(st, randUDPPort(), "hy2")
+	port := askUDPPort(st, randUDPPort(st), "hy2")
 	pub := askPubPort(st, port)
 	h := newHy2(port, pub)
 	setHy2Range(h, st.PortMode)
@@ -570,7 +588,7 @@ func installHy2SR(st *State) {
 	}
 	hr()
 	info("安装 Shadowrocket 专用 Hysteria2：Salamander 混淆，固定 UDP 端口，不启用端口跳跃")
-	def := randUDPPort()
+	def := randUDPPort(st)
 	port := askUDPPort(st, def, "hy2sr")
 	// Keep the existing server-wide port mode; only detect it for legacy states.
 	if st.PortMode != portDirect && st.PortMode != portMapped {
