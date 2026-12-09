@@ -378,8 +378,8 @@ func askPort(st *State, prompt string, def int, key string) int {
 			warn("%d 已经分给本脚本的其他协议了", p)
 			continue
 		}
-		if o := portOwner(p); o != "" && o != "ours" && p != current {
-			warn("%d 被 %s 占用，换一个", p, o)
+		if o := portOwner(p); o != "" && p != current {
+			warn("%d 已被 %s 占用，换一个", p, o)
 			continue
 		}
 		return p
